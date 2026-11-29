@@ -71,6 +71,32 @@ describe( "String width" , () => {
 
 
 
+describe( "LabeledInput" , () => {
+	it( "applies custom toggle styles to selectMulti items" , () => {
+		var parent = new termkit.Element( { outputDst: new termkit.ScreenBuffer( { width: 20 , height: 5 } ) } ) ;
+		var field = new termkit.LabeledInput( {
+			parent , type: 'selectMulti' , width: 20 , noDraw: true ,
+			items: [ { key: 'tea' , content: 'Tea' } ] ,
+			turnedOffBlurAttr: { color: 'red' } ,
+			turnedOnBlurAttr: { color: 'blue' } ,
+			turnedOnFocusAttr: { color: 'green' } ,
+			turnedOffFocusAttr: { color: 'yellow' }
+		} ) ;
+		var item = field.input.buttons.find( button => button.key === 'tea' ) ;
+
+		expect( item.attr.color ).to.be( 'red' ) ;
+		item.setValue( true , true ) ;
+		expect( item.attr.color ).to.be( 'blue' ) ;
+		item.hasFocus = true ;
+		item.updateStatus() ;
+		expect( item.attr.color ).to.be( 'green' ) ;
+		item.setValue( false , true ) ;
+		expect( item.attr.color ).to.be( 'yellow' ) ;
+	} ) ;
+} ) ;
+
+
+
 describe( "Misc" , () => {
 	it( "Auto-instance" , () => {
 		expect( term ).to.be.an( termkit.Terminal ) ;
