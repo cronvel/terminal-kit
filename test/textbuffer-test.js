@@ -40,5 +40,21 @@ describe( "TextBuffer" , () => {
 		var textBuffer = new TextBuffer() ;
 		expect( textBuffer.getText( textBuffer.setText( 'one\ntwo\nthree' ) ) ).to.be( 'one\ntwo\nthree' ) ;
 	} ) ;
+
+	it( "wraps a TextBox at whole columns when its width is fractional" , () => {
+		var screen = new termkit.ScreenBuffer( { width: 20 , height: 5 } ) ;
+		var box = new termkit.TextBox( {
+			outputDst: screen , x: 2 , width: 6.6 , height: 3 , wordWrap: true , noDraw: true
+		} ) ;
+		box.appendContent( 'abcdefgh' , true ) ;
+		box.textBuffer.draw() ;
+		var rows = screen.dumpChars().split( '\n' ) ;
+		expect( rows[ 0 ].trimEnd() ).to.be( '  abcdef' ) ;
+		expect( rows[ 1 ].trimEnd() ).to.be( '  gh' ) ;
+
+		box.setSizeAndPosition( { width: 0.5 } ) ;
+		expect( box.textBuffer.getLineText( 0 ) ).to.be( 'a' ) ;
+		expect( box.textBuffer.getText() ).to.be( 'abcdefgh' ) ;
+	} ) ;
 } ) ;
 
