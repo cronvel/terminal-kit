@@ -77,3 +77,48 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+
+
+describe( "inputField() receiver" , () => {
+	const assert = require( 'assert' ).strict ;
+	const { PassThrough } = require( 'stream' ) ;
+
+	function createTerminal() {
+		const term = termkit.createTerminal( {
+			stdin: new PassThrough() , stdout: new PassThrough() , stderr: new PassThrough() , isTTY: false
+		} ) ;
+		term.width = 80 ;
+		term.height = 24 ;
+		return term ;
+	}
+
+	it( "rejects a style chain before touching the terminal input stream" , async () => {
+		const term = createTerminal() ;
+		try {
+			assert.throws(
+				() => term.green.bold.inputField() ,
+				{ name: 'TypeError' , message: /call it on the terminal directly.*style/ }
+			) ;
+			assert.equal( term.stdin.listenerCount( 'data' ) , 0 ) ;
+		}
+		finally {
+			await term.asyncCleanup() ;
+		}
+	} ) ;
+
+	it( "accepts a style option on a direct inputField() call" , async () => {
+		const term = createTerminal() ;
+		try {
+			const controller = term.inputField( {
+				x: 1 , y: 1 , echo: false , default: 'hello' , style: term.green.bold
+			} ) ;
+			await new Promise( resolve => setImmediate( resolve ) ) ;
+			term.emit( 'key' , 'ENTER' , [] , { isCharacter: false } ) ;
+			assert.equal( await controller.promise , 'hello' ) ;
+		}
+		finally {
+			await term.asyncCleanup() ;
+		}
+	} ) ;
+} ) ;
