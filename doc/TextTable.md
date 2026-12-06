@@ -104,6 +104,23 @@ TextTable features:
 
 This creates a *TextTable element*.
 
+The cell and border attribute options above use [ScreenBuffer attribute objects](ScreenBuffer.md#ref.ScreenBuffer.attributes).
+For example, set `firstRowTextAttr` to `{ bold: true }` to make the header text bold without changing the body rows:
+
+```js
+const table = new termkit.TextTable( {
+	parent: document ,
+	cellContents: [
+		[ 'Name' , 'Count' ] ,
+		[ 'Apples' , '3' ]
+	] ,
+	firstRowTextAttr: { bold: true }
+} ) ;
+```
+
+Here, `document` is an existing Terminal Kit Document. If you set a header background color and want it to
+cover the empty area in the header cells too, set `firstRowVoidAttr` to the same attribute object.
+
 
 
 <a name="ref.TextTable.setCellContent"></a>
