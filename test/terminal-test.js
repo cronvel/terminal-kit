@@ -77,3 +77,55 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+describe( "Synchronous progress bar item labels" , () => {
+	const assert = require( 'assert' ).strict ;
+	const progressBar = require( '../lib/progressBar.js' ) ;
+
+	function fixture( items = 3 ) {
+		const labels = [] ;
+		const noop = () => {} ;
+		const terminal = Object.assign( () => {} , {
+			width: 80 ,
+			saveCursor: noop , restoreCursor: noop , column: noop ,
+			blue: noop , cyan: noop , yellow: noop , bold: noop
+		} ) ;
+		// Keep ordinary refreshes throttled without using real timers.
+		const bar = progressBar.call( terminal , {
+			syncMode: true , items , minRefreshTime: Infinity ,
+			itemStyle: text => labels.push( text.trim() )
+		} ) ;
+		return { bar , labels } ;
+	}
+
+	it( "renders the first active item before the next ordinary refresh" , () => {
+		const { bar , labels } = fixture() ;
+		bar.startItem( 'first.csv' ) ;
+		assert.deepEqual( labels , [ '' , 'first.csv' ] ) ;
+	} ) ;
+
+	it( "clears the last active item even when there is more work" , () => {
+		const { bar , labels } = fixture() ;
+		bar.startItem( 'first.csv' ) ;
+		bar.itemDone( 'first.csv' ) ;
+		assert.deepEqual( labels , [ '' , 'first.csv' , '' ] ) ;
+	} ) ;
+
+	it( "keeps ordinary updates throttled even while an item is active" , () => {
+		const { bar , labels } = fixture() ;
+		bar.startItem( 'first.csv' ) ;
+		const before = labels.length ;
+		bar.update( { progress: 0.25 } ) ;
+		bar.startItem( 'second.csv' ) ;
+		assert.equal( labels.length , before ) ;
+	} ) ;
+
+	it( "still renders completion immediately" , () => {
+		const { bar , labels } = fixture( 1 ) ;
+		bar.startItem( 'first.csv' ) ;
+		const before = labels.length ;
+		bar.itemDone( 'first.csv' ) ;
+		assert.equal( labels.length , before + 1 ) ;
+		assert.equal( labels[ labels.length - 1 ] , '' ) ;
+	} ) ;
+} ) ;
