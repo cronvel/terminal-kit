@@ -77,3 +77,50 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+
+
+describe( "ColumnMenu.setItem()" , () => {
+	const assert = require( 'assert' ).strict ;
+	const EventEmitter = require( 'events' ) ;
+
+	function createMenu() {
+		const screen = new termkit.ScreenBuffer( { width: 80 , height: 24 } ) ;
+		const document = new termkit.Document( { outputDst: screen , eventSource: new EventEmitter() , noInput: true } ) ;
+		const menu = new termkit.ColumnMenu( {
+			parent: document ,
+			items: [ { value: '1' , content: 'First' } , { value: '2' , content: 'Other' } ]
+		} ) ;
+		return { document , menu } ;
+	}
+
+	it( "redraws an item changed by the first mouse submission" , () => {
+		const { menu } = createMenu() ;
+		menu.on( 'submit' , value => menu.setItem( value , { content: 'New 1' } ) ) ;
+
+		menu.buttons[ 0 ].onClick( {} ) ;
+
+		assert.equal( menu.buttons[ 0 ].content[ 0 ] , 'New 1' ) ;
+	} ) ;
+
+	it( "refreshes an unfocused menu without stealing focus from another control" , () => {
+		const { document , menu } = createMenu() ;
+		const other = new termkit.Button( { parent: document , x: 20 , y: 2 , content: 'Elsewhere' } ) ;
+		document.giveFocusTo( other ) ;
+
+		assert.equal( menu.setItem( '2' , { content: 'New 2' } ) , true ) ;
+
+		assert.equal( menu.buttons[ 1 ].content[ 0 ] , 'New 2' ) ;
+		assert.equal( document.focusElement , other ) ;
+	} ) ;
+
+	it( "retains the selected value when updating a menu with a focused child" , () => {
+		const { document , menu } = createMenu() ;
+		menu.focusValue( '2' ) ;
+
+		assert.equal( menu.setItem( '2' , { content: 'New 2' } ) , true ) ;
+
+		assert.equal( menu.buttons[ 1 ].content[ 0 ] , 'New 2' ) ;
+		assert.equal( document.focusElement , menu.buttons[ 1 ] ) ;
+	} ) ;
+} ) ;
