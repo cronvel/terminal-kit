@@ -387,6 +387,10 @@ It produces:
 <a name="ref.inputField"></a>
 ### .inputField( [options] , [callback] )
 
+Call this method on the terminal itself, not on a style chain. Use the `style`
+option to style the input text (for example, `term.inputField( { style: term.green.bold } )`
+instead of `term.green.bold.inputField()`).
+
 * options `Object` where:
 	* y `number` (optional) if set, this is the y coordinate (the row) of the beginning of the inputField
 	* x `number` (optional) if set, this is the x coordinate (the column) of the beginning of the inputField
