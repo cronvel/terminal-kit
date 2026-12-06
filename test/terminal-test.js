@@ -77,3 +77,51 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+describe( "Child focus navigation" , () => {
+	const assert = require( 'node:assert/strict' ) ;
+	const Element = require( '../lib/document/Element.js' ) ;
+	const Document = require( '../lib/document/Document.js' ) ;
+
+	function fixture( hidden , initialIndex ) {
+		var calls = [] , parent = Object.create( Element.prototype ) ;
+		parent.children = hidden.map( ( isHidden , index ) => ( {
+			hidden: isHidden ,
+			parent ,
+			listenerCount: event => event === 'focus' ? 1 : 0 ,
+			emit: ( event , focused , type ) => {
+				if ( event === 'focus' && focused ) { calls.push( [ index , type ] ) ; }
+			}
+		} ) ) ;
+		parent.document = {
+			focusElement: initialIndex === null ? null : parent.children[ initialIndex ] ,
+			clickOutCandidates: new Set() ,
+			giveFocusTo_: Document.prototype.giveFocusTo_
+		} ;
+		parent.listenerCount = () => 0 ;
+		return { parent , calls } ;
+	}
+
+	it( "skips hidden children when moving forward or backward" , () => {
+		var { parent , calls } = fixture( [ false , true , false ] , 0 ) ;
+		assert.equal( parent.focusNextChild() , parent.children[ 2 ] ) ;
+		assert.equal( parent.focusPreviousChild() , parent.children[ 0 ] ) ;
+		assert.deepEqual( calls , [ [ 2 , 'cycle' ] , [ 0 , 'backCycle' ] ] ) ;
+	} ) ;
+
+	it( "does not focus a hidden child when the list only has hidden children" , () => {
+		var { parent , calls } = fixture( [ true , true ] , null ) ;
+		parent.focusNextChild() ;
+		parent.focusPreviousChild() ;
+		assert.equal( parent.document.focusElement , null ) ;
+		assert.deepEqual( calls , [] ) ;
+	} ) ;
+
+	it( "keeps current focus when moving without wrap toward a hidden endpoint" , () => {
+		var { parent , calls } = fixture( [ true , false , true ] , 1 ) ;
+		parent.focusNextChild( false ) ;
+		parent.focusPreviousChild( false ) ;
+		assert.equal( parent.document.focusElement , parent.children[ 1 ] ) ;
+		assert.deepEqual( calls , [] ) ;
+	} ) ;
+} ) ;
