@@ -77,3 +77,45 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+describe( "Slider keyboard shortcuts" , () => {
+	const assert = require( 'assert' ).strict ;
+	const Slider = require( '../lib/document/Slider.js' ) ;
+
+	function fixture() {
+		var slider = new Slider( { width: 12 , noDraw: true } ) ;
+		slider.draw = () => {} ;
+		return slider ;
+	}
+
+	it( "emits the same step events as the arrow buttons" , () => {
+		var slider = fixture() , steps = [] ;
+		slider.on( 'slideStep' , step => { steps.push( step ) ; } ) ;
+		for ( let key of [ 'LEFT' , 'RIGHT' , 'UP' , 'DOWN' , 'PAGE_UP' , 'PAGE_DOWN' , ' ' ] ) {
+			slider.emit( 'key' , key , null , { isCharacter: key === ' ' } ) ;
+		}
+		assert.deepEqual( steps , [ -1 , 1 , -1 , 1 , -1 , 1 , 1 ] ) ;
+	} ) ;
+
+	it( "moves to either endpoint and reports the mapped value" , () => {
+		var slider = fixture() , values = [] ;
+		slider.rateToValue = rate => rate * 100 ;
+		slider.on( 'slide' , value => { values.push( value ) ; } ) ;
+		slider.setSlideRate( 0.5 , true ) ;
+		slider.emit( 'key' , 'END' ) ;
+		assert.equal( slider.getHandleOffset() , 9 ) ;
+		slider.emit( 'key' , 'HOME' ) ;
+		assert.equal( slider.getHandleOffset() , 0 ) ;
+		assert.deepEqual( values , [ 100 , 0 ] ) ;
+	} ) ;
+
+	it( "leaves unrelated keys alone" , () => {
+		var slider = fixture() , events = [] ;
+		slider.on( 'slide' , () => { events.push( 'slide' ) ; } ) ;
+		slider.on( 'slideStep' , () => { events.push( 'step' ) ; } ) ;
+		slider.setSlideRate( 0.5 , true ) ;
+		slider.emit( 'key' , 'TAB' ) ;
+		assert.equal( slider.getSlideRate() , 0.5 ) ;
+		assert.deepEqual( events , [] ) ;
+	} ) ;
+} ) ;
