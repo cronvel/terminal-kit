@@ -77,3 +77,53 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+
+
+describe( "Windows Terminal capability detection" , () => {
+	const assert = require( 'assert' ).strict ;
+	const { execFileSync } = require( 'child_process' ) ;
+	const detectPath = require.resolve( '../lib/detectTerminal.js' ) ;
+
+	function guess( platform , context , isTTY = true ) {
+		const env = { ...process.env } ;
+		for ( const key of [ 'TERM' , 'TERM_PROGRAM' , 'COLORTERM' , 'WT_SESSION' , 'SSH_CONNECTION' , 'VTE_VERSION' ] ) {
+			delete env[ key ] ;
+		}
+		for ( const key of Object.keys( env ) ) {
+			if ( key.includes( 'KONSOLE' ) ) { delete env[ key ] ; }
+		}
+		Object.assign( env , context ) ;
+
+		const script = [
+			'require("os").platform = () => ' + JSON.stringify( platform ) ,
+			'Object.defineProperty(process.stdout, "isTTY", { value: ' + isTTY + ' })' ,
+			'const guess = require(' + JSON.stringify( detectPath ) + ').guessTerminal()' ,
+			'process.stdout.write(JSON.stringify(guess))'
+		].join( ';' ) ;
+		return JSON.parse( execFileSync( process.execPath , [ '-e' , script ] , { env , encoding: 'utf8' } ) ) ;
+	}
+
+	it( "uses a truecolor profile when Windows Terminal supplies only WT_SESSION" , () => {
+		const actual = guess( 'win32' , { WT_SESSION: 'session' } ) ;
+		assert.equal( actual.appId , 'xterm-truecolor' ) ;
+		assert.equal( actual.safe , true ) ;
+		assert.equal( require( '../lib/termconfig/xterm-truecolor.js' ).support.trueColor , true ) ;
+	} ) ;
+
+	it( "recognizes Windows Terminal when TERM has the generic xterm value" , () => {
+		assert.equal( guess( 'win32' , { WT_SESSION: 'session' , TERM: 'xterm-256color' } ).generic , 'xterm-truecolor' ) ;
+	} ) ;
+
+	it( "preserves explicitly identified terminal programs and multiplexers" , () => {
+		assert.equal( guess( 'win32' , { WT_SESSION: 'session' , TERM_PROGRAM: 'vscode' } ).appId , 'vscode' ) ;
+		assert.equal( guess( 'win32' , { WT_SESSION: 'session' , TERM: 'tmux-256color' } ).appId , 'tmux-256color' ) ;
+	} ) ;
+
+	it( "does not infer truecolor from legacy Windows, remote, or redirected output" , () => {
+		assert.equal( guess( 'win32' , {} ).generic , 'unknown' ) ;
+		assert.equal( guess( 'win32' , { WT_SESSION: 'session' , SSH_CONNECTION: 'remote' } ).generic , 'unknown' ) ;
+		assert.equal( guess( 'win32' , { WT_SESSION: 'session' } , false ).generic , 'none' ) ;
+		assert.equal( guess( 'linux' , { WT_SESSION: 'session' } ).generic , 'unknown' ) ;
+	} ) ;
+} ) ;
