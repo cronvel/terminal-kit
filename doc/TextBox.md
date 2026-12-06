@@ -22,6 +22,7 @@ It is backed by a [TextBuffer](TextBuffer.md#top).
 	* [key](#ref.TextBox.event.key)
 
 * [Key Bindings](#ref.TextBox.keyBindings)
+* [Example: independently scrollable panes](#ref.TextBox.scrollablePanes)
 
 * Constructor:
 	* [new TextBox()](#ref.TextBox.new)
@@ -69,6 +70,53 @@ See [Element's key event](Element.md#ref.Element.event.key).
 * *scrollLeft*: scroll left, default: LEFT
 * *scrollRight*: scroll right, default: RIGHT
 * *copyClipboard*: copy to clipboard, default: CTRL_Y
+
+
+
+<a name="ref.TextBox.scrollablePanes"></a>
+### Example: independently scrollable panes
+
+Give each pane its own fixed-size, scrollable `TextBox` in the same document.
+In a terminal at least 52 columns wide, use Tab or Shift+Tab to move focus between
+the panes, then use the arrow keys or Page Up/Page Down to scroll the focused pane.
+Each pane keeps its own scroll position. Press Ctrl+C to exit.
+
+```js
+const termkit = require( 'terminal-kit' ) ;
+const term = termkit.terminal ;
+
+term.clear() ;
+const document = term.createDocument() ;
+
+function createPane( label , x , width ) {
+	const pane = new termkit.TextBox( {
+		parent: document ,
+		x , y: 1 , width , height: 8 ,
+		scrollable: true ,
+		content: Array.from( { length: 24 } , ( _ , i ) => label + ' ' + ( i + 1 ) ).join( '\n' )
+	} ) ;
+
+	pane.on( 'focus' , focused => {
+		const attr = { color: 'white' , bgColor: focused ? 'blue' : 'default' } ;
+		pane.setAttr( attr , attr ) ;
+	} ) ;
+
+	return pane ;
+}
+
+const sidebar = createPane( 'Sidebar' , 0 , 16 ) ;
+createPane( 'Main' , 18 , 34 ) ;
+document.giveFocusTo( sidebar ) ;
+
+term.on( 'key' , key => {
+	if ( key !== 'CTRL_C' ) { return ; }
+	document.destroy() ;
+	term.grabInput( false ) ;
+	term.styleReset() ;
+	term.hideCursor( false ) ;
+	process.exit( 0 ) ;
+} ) ;
+```
 
 
 
