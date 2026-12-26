@@ -77,3 +77,41 @@ describe( "Misc" , () => {
 	} ) ;
 } ) ;
 
+
+
+describe( "ScreenBufferHD color markup" , () => {
+	it( "should apply bright foreground colors and reset to the base alpha" , () => {
+		const screen = new termkit.ScreenBufferHD( { width: 2 , height: 1 } ) ;
+		const attr = {
+			color: {
+				r: 1 , g: 2 , b: 3 , a: 0
+			} ,
+			bgColor: {
+				r: 4 , g: 5 , b: 6 , a: 0
+			}
+		} ;
+		screen.put( { markup: true , attr } , '^C^+A^:B' ) ;
+
+		const first = screen.get( { x: 0 , y: 0 } ).attr ;
+		expect( first.color ).to.be.like( {
+			r: 52 , g: 226 , b: 226 , a: 255
+		} ) ;
+		expect( first.bgColor ).to.be.like( attr.bgColor ) ;
+		expect( first.bold ).to.be( true ) ;
+		expect( screen.get( { x: 1 , y: 0 } ).attr.color ).to.be.like( attr.color ) ;
+	} ) ;
+
+	it( "should resolve both palette colors in an HD TextBuffer" , () => {
+		const text = new termkit.TextBuffer( { ScreenBuffer: termkit.ScreenBufferHD } ) ;
+		text.setText( '^r^#^BA' , true ) ;
+
+		const attr = termkit.ScreenBufferHD.attr2object( text.buffer[ 0 ][ 0 ].attr ) ;
+		expect( attr.bgColor ).to.be.like( {
+			r: 114 , g: 159 , b: 207 , a: 255
+		} ) ;
+		expect( attr.color ).to.be.like( {
+			r: 204 , g: 0 , b: 0 , a: 255
+		} ) ;
+	} ) ;
+} ) ;
+
