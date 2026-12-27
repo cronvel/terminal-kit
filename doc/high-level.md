@@ -733,6 +733,7 @@ term.fileInput(
 * menuItems `array` of menu item text
 * options `object` (optional) of options, where:
 	* y `number` the line where the menu will be displayed, default to the next line
+	* leftPadding `number` columns to reserve on the left of each menu page (default: 0)
 	* separator `string` (default: '  ') the string separating each menu item
 	* nextPageHint `string` (default: ' » ') string indicator for a next page
 	* previousPageHint `string` (default: ' « ') string indicator for a previous page

@@ -71,6 +71,22 @@ describe( "String width" , () => {
 
 
 
+describe( "Single line menu" , () => {
+	it( "reserves left padding without changing the selected text" , () => {
+		var output = new ( require( 'stream' ).PassThrough )() ;
+		var menu = termkit.createTerminal( { stdout: output } ) ;
+		menu.width = 40 ;
+		menu.grabbing = true ;
+		menu.getCursorLocation = callback => callback( undefined , 1 , 1 ) ;
+		var result ;
+		menu.singleLineMenu( [ 'File' , 'Edit' ] , { y: 1 , leftPadding: 4 } , ( error , data ) => result = data ) ;
+		menu.emit( 'key' , 'ENTER' ) ;
+		expect( result.x ).to.be( 5 ) ;
+		expect( result.selectedText ).to.be( 'File' ) ;
+	} ) ;
+} ) ;
+
+
 describe( "Misc" , () => {
 	it( "Auto-instance" , () => {
 		expect( term ).to.be.an( termkit.Terminal ) ;
